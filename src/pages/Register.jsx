@@ -14,6 +14,10 @@ export default function Register() {
 
   async function onSubmit(e) {
     e.preventDefault()
+    if (!form.username || !form.email || !form.password) {
+      setError("Усі поля обов'язкові")
+      return
+    }
     setLoading(true)
     setError('')
     try {
@@ -23,7 +27,7 @@ export default function Register() {
       if (token) auth.setToken(token)
       navigate('/')
     } catch (e) {
-      setError('Помилка реєстрації')
+      setError(e?.message || 'Помилка реєстрації')
     } finally {
       setLoading(false)
     }

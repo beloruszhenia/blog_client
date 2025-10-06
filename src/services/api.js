@@ -1,4 +1,6 @@
-const API_BASE = 'http://localhost:5000'
+const API_BASE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL)
+  ? import.meta.env.VITE_API_URL
+  : 'http://localhost:5000'
 
 function getStoredToken() {
   try {
@@ -39,9 +41,22 @@ async function request(path, { method = 'GET', body, params, authRequired } = {}
   })
 
   const contentType = res.headers.get('content-type') || ''
-  const data = contentType.includes('application/json') ? await res.json().catch(() => ({})) : await res.text()
+  const raw = contentType.includes('application/json') ? await res.json().catch(() => ({})) : await res.text()
+  // Unwrap common API shapes: { success, data }, or direct array/object
+  const data = (raw && typeof raw === 'object' && 'success' in raw && 'data' in raw)
+    ? raw.data
+    : raw
   if (!res.ok) {
-    const message = typeof data === 'string' ? data : (data?.message || 'Request error')
+    let message = 'Request error'
+    if (typeof raw === 'string') {
+      message = raw
+    } else if (raw && typeof raw === 'object') {
+      message = raw.message || message
+      if (Array.isArray(raw.errors) && raw.errors.length) {
+        const details = raw.errors.map((e) => e.message || (e.field ? `${e.field} invalid` : '')).filter(Boolean).join('; ')
+        if (details) message = `${message}: ${details}`
+      }
+    }
     throw new Error(message)
   }
   return { data, status: res.status }

@@ -7,6 +7,7 @@ export default function Post() {
   const [post, setPost] = useState(null)
   const [comments, setComments] = useState([])
   const [newComment, setNewComment] = useState('')
+  const [likeLoading, setLikeLoading] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -59,6 +60,20 @@ export default function Post() {
     }
   }
 
+  async function toggleLike() {
+    if (!post) return
+    setLikeLoading(true)
+    try {
+      await api.post(`/api/posts/${id}/like`)
+      const updated = await api.get(`/api/posts/${id}`)
+      setPost(updated?.data ?? updated ?? null)
+    } catch {
+      // ignore
+    } finally {
+      setLikeLoading(false)
+    }
+  }
+
   if (loading) return <p>Завантаження…</p>
   if (error) return <p className="text-red-600">{error}</p>
   if (!post) return null
@@ -70,6 +85,12 @@ export default function Post() {
         {post.tags?.length ? (
           <div className="text-sm text-gray-500 mt-2">Теги: {post.tags.join(', ')}</div>
         ) : null}
+        <div className="mt-3 flex items-center gap-3">
+          <button onClick={toggleLike} disabled={likeLoading} className="ios-btn-ghost disabled:opacity-50">👍 Лайк</button>
+          {typeof post.likesCount === 'number' && (
+            <span className="text-sm text-gray-600">{post.likesCount} лайків</span>
+          )}
+        </div>
       </div>
       <div className="ios-card p-4">
         {post.content}
@@ -96,7 +117,10 @@ export default function Post() {
             value={newComment}
             onChange={(e) => setNewComment(e.target.value)}
           />
-          <button className="ios-btn">Надіслати</button>
+          <button className="ios-btn" disabled={!auth.getToken()}>Надіслати</button>
+          {!auth.getToken() && (
+            <p className="text-sm text-gray-500">Увійдіть, щоб залишити коментар</p>
+          )}
         </form>
       </section>
     </article>

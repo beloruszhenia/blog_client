@@ -9,6 +9,7 @@ export default function Home() {
   const [posts, setPosts] = useState([])
   const page = Number(searchParams.get('page') || 1)
   const search = searchParams.get('search') || ''
+  const sort = searchParams.get('sort') || '-createdAt'
 
   useEffect(() => {
     let ignore = false
@@ -16,14 +17,17 @@ export default function Home() {
       setIsLoading(true)
       setError('')
       try {
-        const res = await api.get('/api/posts', { params: { page, limit: 10, search } })
-        const list = Array.isArray(res?.items)
-          ? res.items
-          : Array.isArray(res?.data)
-            ? res.data
-            : Array.isArray(res)
-              ? res
-              : []
+        const res = await api.get('/api/posts', { params: { page, limit: 10, search, sort } })
+        // Support responses: array; { items, pagination }; { data: { posts, pagination } }
+        const list = Array.isArray(res)
+          ? res
+          : Array.isArray(res?.items)
+            ? res.items
+            : Array.isArray(res?.data?.posts)
+              ? res.data.posts
+              : Array.isArray(res?.data)
+                ? res.data
+                : []
         if (!ignore) setPosts(list)
       } catch (e) {
         if (!ignore) setError('Не вдалося завантажити пости')
@@ -33,7 +37,7 @@ export default function Home() {
     }
     load()
     return () => { ignore = true }
-  }, [page, search])
+  }, [page, search, sort])
 
   return (
     <div className="space-y-6">
