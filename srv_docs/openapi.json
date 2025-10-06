@@ -1,0 +1,155 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Blog API",
+    "version": "1.0.0",
+    "description": "OpenAPI specification for the Blog platform API"
+  },
+  "servers": [
+    { "url": "http://localhost:5000", "description": "Local" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "username": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "firstName": { "type": "string" },
+          "lastName": { "type": "string" },
+          "fullName": { "type": "string" },
+          "avatar": { "type": "string", "nullable": true },
+          "bio": { "type": "string" },
+          "role": { "type": "string", "enum": ["user", "admin"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Post": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "content": { "type": "string" },
+          "excerpt": { "type": "string" },
+          "slug": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "author": { "$ref": "#/components/schemas/User" },
+          "featuredImage": { "type": "string", "nullable": true },
+          "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+          "publishedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "likesCount": { "type": "integer" },
+          "commentsCount": { "type": "integer" },
+          "views": { "type": "integer" },
+          "isCommentingEnabled": { "type": "boolean" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Comment": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "content": { "type": "string" },
+          "author": { "$ref": "#/components/schemas/User" },
+          "post": { "$ref": "#/components/schemas/Post" },
+          "parentComment": { "type": "string", "nullable": true },
+          "likesCount": { "type": "integer" },
+          "isEdited": { "type": "boolean" },
+          "editedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  },
+  "security": [],
+  "paths": {
+    "/api/auth/google": {
+      "post": {
+        "summary": "Google OAuth login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "properties": { "idToken": { "type": "string" } }, "required": ["idToken"] }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Success" }, "400": { "description": "Invalid token" } }
+      }
+    },
+    "/api/users/register": {
+      "post": {
+        "summary": "Register new user",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["username","email","password"], "properties": { "username": {"type":"string"}, "email": {"type":"string"}, "password": {"type":"string"}, "firstName": {"type":"string"}, "lastName": {"type":"string"}, "bio": {"type":"string"} } } } } },
+        "responses": { "201": { "description": "Created" }, "400": { "description": "Exists/validation" } }
+      }
+    },
+    "/api/users/login": { "post": { "summary": "Login", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email","password"], "properties": { "email": {"type":"string"}, "password": {"type":"string"} } } } } }, "responses": { "200": { "description": "OK" }, "401": { "description": "Unauthorized" } } } },
+    "/api/users/profile": {
+      "get": { "summary": "Get current profile", "security": [{"bearerAuth":[]}], "responses": { "200": { "description": "OK" }, "401": { "description": "Unauthorized" } } },
+      "put": { "summary": "Update current profile", "security": [{"bearerAuth":[]}], "requestBody": { "content": { "application/json": { "schema": { "type": "object" } } } }, "responses": { "200": { "description": "Updated" }, "401": { "description": "Unauthorized" } } }
+    },
+    "/api/users/{id}": {
+      "get": { "summary": "Get user by ID", "parameters": [{ "in": "path", "name": "id", "schema": { "type": "string" }, "required": true }], "responses": { "200": { "description": "OK" }, "404": { "description": "Not found" } } },
+      "delete": { "summary": "Deactivate user by ID", "security": [{"bearerAuth":[]}], "parameters": [{ "in": "path", "name": "id", "schema": { "type": "string" }, "required": true }], "responses": { "200": { "description": "Deactivated" }, "403": { "description": "Forbidden" } } }
+    },
+    "/api/users": {
+      "get": { "summary": "List users (admin)", "security": [{"bearerAuth":[]}], "parameters": [{"in":"query","name":"page","schema":{"type":"integer"}},{"in":"query","name":"limit","schema":{"type":"integer"}}], "responses": { "200": { "description": "OK" }, "403": { "description": "Forbidden" } } }
+    },
+
+    "/api/posts": {
+      "get": { "summary": "List posts", "parameters": [
+        {"in":"query","name":"page","schema":{"type":"integer"}},
+        {"in":"query","name":"limit","schema":{"type":"integer"}},
+        {"in":"query","name":"sort","schema":{"type":"string"}},
+        {"in":"query","name":"author","schema":{"type":"string"}},
+        {"in":"query","name":"tags","schema":{"type":"string"}},
+        {"in":"query","name":"search","schema":{"type":"string"}}
+      ], "responses": { "200": { "description": "OK" } } },
+      "post": { "summary": "Create post", "security": [{"bearerAuth":[]}], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["title","content"], "properties": { "title": {"type":"string"}, "content": {"type":"string"}, "excerpt": {"type":"string"}, "tags": {"type":"array","items":{"type":"string"}}, "featuredImage": {"type":"string"}, "status": {"type":"string","enum":["draft","published","archived"]} } } } } }, "responses": { "201": { "description": "Created" }, "401": { "description": "Unauthorized" } } }
+    },
+    "/api/posts/{id}": {
+      "get": { "summary": "Get post by ID", "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "responses": { "200": { "description": "OK" }, "404": { "description": "Not found" } } },
+      "put": { "summary": "Update post", "security": [{"bearerAuth":[]}], "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "requestBody": { "content": { "application/json": { "schema": { "type": "object" } } } }, "responses": { "200": { "description": "Updated" }, "403": { "description": "Forbidden" } } },
+      "delete": { "summary": "Delete post", "security": [{"bearerAuth":[]}], "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "responses": { "200": { "description": "Deleted" }, "403": { "description": "Forbidden" } } }
+    },
+    "/api/posts/user/{userId}": { "get": { "summary": "Posts by user", "parameters": [{"in":"path","name":"userId","schema":{"type":"string"},"required":true},{"in":"query","name":"page","schema":{"type":"integer"}},{"in":"query","name":"limit","schema":{"type":"integer"}}], "responses": { "200": { "description": "OK" } } } },
+    "/api/posts/my/drafts": { "get": { "summary": "My drafts", "security": [{"bearerAuth":[]}], "parameters": [{"in":"query","name":"page","schema":{"type":"integer"}},{"in":"query","name":"limit","schema":{"type":"integer"}}], "responses": { "200": { "description": "OK" }, "401": { "description": "Unauthorized" } } } },
+
+    "/api/posts/{postId}/comments": {
+      "get": { "summary": "List comments for post", "parameters": [{"in":"path","name":"postId","schema":{"type":"string"},"required":true},{"in":"query","name":"page","schema":{"type":"integer"}},{"in":"query","name":"limit","schema":{"type":"integer"}},{"in":"query","name":"sort","schema":{"type":"string"}}], "responses": { "200": { "description": "OK" } } },
+      "post": { "summary": "Add comment to post", "security": [{"bearerAuth":[]}], "parameters": [{"in":"path","name":"postId","schema":{"type":"string"},"required":true}], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["content"], "properties": { "content": {"type":"string"}, "parentComment": {"type":"string"} } } } } }, "responses": { "201": { "description": "Created" }, "401": { "description": "Unauthorized" } } }
+    },
+    "/api/comments/{id}": {
+      "get": { "summary": "Get comment by ID", "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "responses": { "200": { "description": "OK" }, "404": { "description": "Not found" } } },
+      "put": { "summary": "Update comment", "security": [{"bearerAuth":[]}], "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["content"], "properties": { "content": {"type":"string"} } } } } }, "responses": { "200": { "description": "Updated" }, "403": { "description": "Forbidden" } } },
+      "delete": { "summary": "Delete comment", "security": [{"bearerAuth":[]}], "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "responses": { "200": { "description": "Deleted" }, "403": { "description": "Forbidden" } } }
+    },
+
+    "/api/posts/{id}/like": {
+      "post": { "summary": "Toggle like on post", "security": [{"bearerAuth":[]}], "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "responses": { "200": { "description": "OK" }, "404": { "description": "Not found" } } },
+      "delete": { "summary": "Remove like on post", "security": [{"bearerAuth":[]}], "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "responses": { "200": { "description": "OK" } } }
+    },
+    "/api/posts/{id}/likes": { "get": { "summary": "List likes for post", "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "responses": { "200": { "description": "OK" } } } },
+    "/api/posts/{id}/like-status": { "get": { "summary": "Check like status (post)", "security": [{"bearerAuth":[]}], "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "responses": { "200": { "description": "OK" } } } },
+
+    "/api/comments/{id}/like": {
+      "post": { "summary": "Toggle like on comment", "security": [{"bearerAuth":[]}], "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "responses": { "200": { "description": "OK" }, "404": { "description": "Not found" } } },
+      "delete": { "summary": "Remove like on comment", "security": [{"bearerAuth":[]}], "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "responses": { "200": { "description": "OK" } } }
+    },
+    "/api/comments/{id}/likes": { "get": { "summary": "List likes for comment", "parameters": [{"in":"path","name":"id","schema":{"type":"string"},"required":true}], "responses": { "200": { "description": "OK" } } } },
+    "/api/users/{userId}/likes": { "get": { "summary": "List likes by user", "parameters": [{"in":"path","name":"userId","schema":{"type":"string"},"required":true},{"in":"query","name":"page","schema":{"type":"integer"}},{"in":"query","name":"limit","schema":{"type":"integer"}}], "responses": { "200": { "description": "OK" } } } }
+  }
+}
+
+
