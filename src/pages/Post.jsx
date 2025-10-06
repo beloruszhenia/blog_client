@@ -19,16 +19,15 @@ export default function Post() {
       try {
         const p = await api.get(`/api/posts/${id}`)
         const c = await api.get(`/api/posts/${id}/comments`, { params: { limit: 50 } })
+
         if (!ignore) {
-          setPost(p?.data ?? p ?? null)
-          const list = Array.isArray(c?.data?.items)
-            ? c.data.items
-            : Array.isArray(c?.items)
-              ? c.items
-              : Array.isArray(c)
-                ? c
-                : []
-          setComments(list)
+          console.log("p ", p)
+          console.debug("c ", c)
+          const normalizedPost = p?.post || p?.data?.post || p || null
+          setPost(normalizedPost)
+
+          const list = c?.items || c?.comments || []
+          setComments(Array.isArray(list) ? list : [])
         }
       } catch (e) {
         if (!ignore) setError('Пост не знайдено')
@@ -36,7 +35,8 @@ export default function Post() {
         if (!ignore) setLoading(false)
       }
     }
-    load()
+    load()    
+
     return () => { ignore = true }
   }, [id])
 
@@ -47,14 +47,8 @@ export default function Post() {
       await api.post(`/api/posts/${id}/comments`, { content: newComment })
       setNewComment('')
       const c = await api.get(`/api/posts/${id}/comments`, { params: { limit: 50 } })
-      const list = Array.isArray(c?.data?.items)
-        ? c.data.items
-        : Array.isArray(c?.items)
-          ? c.items
-          : Array.isArray(c)
-            ? c
-            : []
-      setComments(list)
+      const list = c?.items || c?.comments || []
+      setComments(Array.isArray(list) ? list : [])
     } catch (e) {
       alert('Потрібна авторизація для коментування')
     }

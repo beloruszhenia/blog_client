@@ -1,16 +1,78 @@
-# React + Vite
+# Blog Client (Vite + React)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+SPA клієнт для Blog API. Використано React 19, Vite 7, Tailwind CSS v4.
 
-Currently, two official plugins are available:
+## 🚀 Запуск
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+1) Встановити залежності
+```bash
+npm i
+```
 
-## React Compiler
+2) Налаштувати середовище (за потреби)
+Створіть файл `.env` у корені:
+```env
+VITE_API_URL=http://localhost:5000
+```
+Якщо змінну не вказати, за замовчуванням буде `http://localhost:5000`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+3) Запустити дев-сервер
+```bash
+npm run dev
+```
 
-## Expanding the ESLint configuration
+## 📦 Скрипти
+- `npm run dev` – дев-сервер Vite
+- `npm run build` – продакшн збірка
+- `npm run preview` – прев’ю продакшн збірки
+- `npm run lint` – лінтинг
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## 🧩 Технології
+- React 19 + React Router
+- Vite 7
+- Tailwind CSS v4 (+ `@tailwindcss/postcss`)
+
+## 🗂 Структура
+```
+src/
+  pages/        # Сторінки: Home, Post, Login, Register
+  services/     # api.js (fetch-хелпер, токен у localStorage)
+  index.css     # Tailwind + iOS-стиль компоненти (ios-*)
+  App.jsx       # Лейаут + навігація
+  main.jsx      # Маршрути
+```
+
+## 🔑 Аутентифікація
+- Після успішного логіну токен зберігається у `localStorage` (`auth_token`).
+- Захищені дії (коментарі, лайки) потребують валідного JWT.
+
+## 🔗 Маршрути
+- `/` – список постів (пошук, пагінація, сортування `-createdAt` за замовч.)
+- `/post/:id` – сторінка поста, коментарі, лайк поста
+- `/login` – вхід
+- `/register` – реєстрація
+
+## 🌈 Стилі (iOS-флейвор)
+У `src/index.css` визначено утиліти-компоненти:
+- `ios-card`, `ios-btn`, `ios-btn-ghost`, `ios-input`, `ios-nav`, `ios-link`
+
+Tailwind v4 налаштовано через PostCSS-плагін:
+```js
+// postcss.config.js
+export default { plugins: { '@tailwindcss/postcss': {} } }
+```
+
+## ⚙️ Налаштування API
+Базовий URL береться з `VITE_API_URL`. Відповіді сервера розпаковуються з форми `{ success, data }` (див. `src/services/api.js`).
+
+## 🧪 Перевірка інтеграції з сервером
+Переконайтесь, що бекенд запущено на `http://localhost:5000` (див. `srv_docs/README.md`).
+
+## 🛠 Усунення проблем
+- Стилі не застосовуються: перевірте `postcss.config.js` (має бути `@tailwindcss/postcss`) і перезапустіть `npm run dev`.
+- Помилки валідації реєстрації: повідомлення з сервера відображається на формі (агрегація `errors[].message`).
+- `posts.map is not a function`: відповіді з різними формами приводяться до масиву, перезавантажте сторінку.
+
+## 📄 Ліцензія
+MIT
+

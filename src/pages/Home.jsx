@@ -18,16 +18,12 @@ export default function Home() {
       setError('')
       try {
         const res = await api.get('/api/posts', { params: { page, limit: 10, search, sort } })
-        // Support responses: array; { items, pagination }; { data: { posts, pagination } }
-        const list = Array.isArray(res)
-          ? res
-          : Array.isArray(res?.items)
-            ? res.items
-            : Array.isArray(res?.data?.posts)
-              ? res.data.posts
-              : Array.isArray(res?.data)
-                ? res.data
-                : []
+        // Per docs: { posts, pagination } or { success, data: { posts, pagination } }
+        const list = Array.isArray(res?.posts)
+          ? res.posts
+          : Array.isArray(res?.data?.posts)
+            ? res.data.posts
+            : []
         if (!ignore) setPosts(list)
       } catch (e) {
         if (!ignore) setError('Не вдалося завантажити пости')
@@ -54,6 +50,7 @@ export default function Home() {
       {error && <p className="text-red-600">{error}</p>}
 
       <ul className="grid gap-4">
+        {posts.length === 0 && <p>Пости не знайдено</p>}
         {posts.map((p) => (
           <li key={p.id} className="ios-card p-4">
             <Link to={`/post/${p.id}`} className="text-xl font-semibold text-indigo-700 hover:underline">
