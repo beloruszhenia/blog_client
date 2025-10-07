@@ -56,13 +56,31 @@ export default function Post() {
 
   async function toggleLike() {
     if (!post) return
+    if (!auth.getToken()) {
+      alert('Потрібно увійти, щоб ставити лайки')
+      return
+    }
     setLikeLoading(true)
     try {
-      await api.post(`/api/posts/${id}/like`)
+      // Check current like status and choose method accordingly
+      let liked = false
+      try {
+        const status = await api.get(`/api/posts/${id}/like-status`)
+        liked = !!(status?.liked || status?.data?.liked)
+      } catch {
+        // ignore status errors; fall back to POST
+      }
+
+      if (liked) {
+        await api.delete(`/api/posts/${id}/like`)
+      } else {
+        await api.post(`/api/posts/${id}/like`)
+      }
       const updated = await api.get(`/api/posts/${id}`)
-      setPost(updated?.data ?? updated ?? null)
-    } catch {
-      // ignore
+      const normalized = updated?.post || updated?.data?.post || updated || null
+      setPost(normalized)
+    } catch (e) {
+      alert(e?.message || 'Не вдалося оновити лайк')
     } finally {
       setLikeLoading(false)
     }
