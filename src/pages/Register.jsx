@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { api, auth } from '../services/api.js'
+import { api } from '../services/api.js'
+import { useAuth } from '../context/AuthContext.jsx'
 
 export default function Register() {
   const navigate = useNavigate()
+  const { loginWithToken } = useAuth()
   const [form, setForm] = useState({ username: '', email: '', password: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -24,7 +26,7 @@ export default function Register() {
       await api.post('/api/users/register', form)
       const login = await api.post('/api/users/login', { email: form.email, password: form.password })
       const token = login.data?.token || login.token || login?.accessToken
-      if (token) auth.setToken(token)
+      if (token) await loginWithToken(token)
       navigate('/')
     } catch (e) {
       setError(e?.message || 'Помилка реєстрації')

@@ -1,15 +1,40 @@
-import { Outlet, Link } from 'react-router-dom'
+import { Outlet, Link, useNavigate } from 'react-router-dom'
+import { useAuth } from './context/AuthContext.jsx'
 
 function App() {
+  const navigate = useNavigate()
+  const { user: me, logout } = useAuth()
+
+  function onLogout() {
+    logout()
+    navigate('/')
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="ios-nav">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link to="/" className="text-xl font-semibold">My Blog</Link>
           <nav className="flex items-center gap-2">
-            <Link to="/" className="ios-btn-ghost">Home</Link>
-            <Link to="/login" className="ios-btn-ghost">Login</Link>
-            <Link to="/register" className="ios-btn-ghost">Register</Link>
+            {me && (
+              <>
+                <span className="px-3 py-2 text-gray-700">{me.user.fullName || me.user.username || me.user.email}</span>
+                {me.user.avatar && (
+                  <img
+                    src={me.user.avatar}
+                    alt="Avatar"
+                    className="w-8 h-8 rounded-full object-cover border border-gray-300"
+                  />
+                )}
+                <button onClick={onLogout} className="ios-btn-ghost">Logout</button>
+              </>
+            )}
+            {!me && (
+              <>
+                <Link to="/login" className="ios-btn-ghost">Login</Link>
+                <Link to="/register" className="ios-btn-ghost">Register</Link>
+              </>
+            )}
           </nav>
         </div>
       </header>

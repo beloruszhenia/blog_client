@@ -10,6 +10,7 @@ export default function Post() {
   const [likeLoading, setLikeLoading] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [liked, setLiked] = useState(false)
 
   useEffect(() => {
     let ignore = false
@@ -28,6 +29,15 @@ export default function Post() {
 
           const list = c?.items || c?.comments || []
           setComments(Array.isArray(list) ? list : [])
+
+          // fetch like status once on load to initialize local state
+          try {
+            const status = await api.get(`/api/posts/${id}/like-status`)
+            const isLiked = !!(status?.liked || status?.data?.liked)
+            setLiked(isLiked)
+          } catch {
+            setLiked(false)
+          }
         }
       } catch (e) {
         if (!ignore) setError('Пост не знайдено')
@@ -62,24 +72,31 @@ export default function Post() {
     }
     setLikeLoading(true)
     try {
-      // Check current like status and choose method accordingly
-      let liked = false
-      try {
-        const status = await api.get(`/api/posts/${id}/like-status`)
-        liked = !!(status?.liked || status?.data?.liked)
-      } catch {
-        // ignore status errors; fall back to POST
-      }
+      const wasLiked = liked
+      // optimistic UI update
+      setLiked(!wasLiked)
+      setPost((prev) => {
+        if (!prev) return prev
+        const current = typeof prev.likesCount === 'number' ? prev.likesCount : 0
+        const nextCount = wasLiked ? Math.max(0, current - 1) : current + 1
+        return { ...prev, likesCount: nextCount }
+      })
 
-      if (liked) {
+      if (wasLiked) {
         await api.delete(`/api/posts/${id}/like`)
       } else {
         await api.post(`/api/posts/${id}/like`)
       }
-      const updated = await api.get(`/api/posts/${id}`)
-      const normalized = updated?.post || updated?.data?.post || updated || null
-      setPost(normalized)
     } catch (e) {
+      // revert optimistic update
+      setLiked((v) => !v)
+      setPost((prev) => {
+        if (!prev) return prev
+        const current = typeof prev.likesCount === 'number' ? prev.likesCount : 0
+        // since we flipped before, revert by flipping count back
+        const nextCount = liked ? current + 1 : Math.max(0, current - 1)
+        return { ...prev, likesCount: nextCount }
+      })
       alert(e?.message || 'Не вдалося оновити лайк')
     } finally {
       setLikeLoading(false)
@@ -98,7 +115,7 @@ export default function Post() {
           <div className="text-sm text-gray-500 mt-2">Теги: {post.tags.join(', ')}</div>
         ) : null}
         <div className="mt-3 flex items-center gap-3">
-          <button onClick={toggleLike} disabled={likeLoading} className="ios-btn-ghost disabled:opacity-50">👍 Лайк</button>
+          <button onClick={toggleLike} disabled={likeLoading} className="ios-btn-ghost disabled:opacity-50">{liked ? '💙 Лайкнуто' : '👍 Лайк'}</button>
           {typeof post.likesCount === 'number' && (
             <span className="text-sm text-gray-600">{post.likesCount} лайків</span>
           )}
