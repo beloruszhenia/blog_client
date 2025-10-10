@@ -7,7 +7,7 @@
   body {
     font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
     @apply bg-gray-50 text-gray-900;
-    background-image: radial-gradient(1200px 600px at 0% -10%, #ffffff, transparent), radial-gradient(1200px 600px at 100% -10%, #ffffff, transparent);
+    background-image: radial-gradient(1200px 600px at 0% -10%, #b4b9ff, transparent), radial-gradient(1200px 600px at 100% -10%, #ffffff, transparent);
   }
 }
 

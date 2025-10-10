@@ -40,7 +40,7 @@ export default function Home() {
       <div className="flex items-center gap-2">
         <input
           value={search}
-          onChange={(e) => setSearchParams({ page: String(1), search: e.target.value })}
+          onChange={(e) => setSearchParams({ page: String(1), search: e.target.value, sort })}
           placeholder="Пошук..."
           className="ios-input"
         />
@@ -69,13 +69,13 @@ export default function Home() {
       <div className="flex items-center justify-between">
         <button
           className="ios-btn-ghost disabled:opacity-50"
-          onClick={() => setSearchParams({ page: String(Math.max(1, page - 1)), search })}
+          onClick={() => setSearchParams({ page: String(Math.max(1, page - 1)), search, sort })}
           disabled={page <= 1}
         >Попередня</button>
         <span>Сторінка {page}</span>
         <button
           className="ios-btn-ghost"
-          onClick={() => setSearchParams({ page: String(page + 1), search })}
+          onClick={() => setSearchParams({ page: String(page + 1), search, sort })}
         >Наступна</button>
       </div>
     </div>
