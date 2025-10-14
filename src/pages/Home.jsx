@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../services/api.js'
+import { useAuth } from '../context/AuthContext.jsx'
 
 export default function Home() {
+  const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -61,6 +63,15 @@ export default function Home() {
               {Array.isArray(p.tags) && p.tags.length > 0 && (
                 <span>Теги: {p.tags.join(', ')}</span>
               )}
+              <span className="text-gray-400 ml-2">Автор: {p.author.fullName || p.author.username || p.author.email}</span>
+              
+              {user && p.author.id === user.user.id ? (
+                <>
+                  <Link to={`/post/${p.id}/edit`} className="text-gray-700 ml-2">Редагувати</Link>                    
+                  <span className="text-gray-400 ml-2">|</span>
+                  <Link to={`/post/${p.id}/delete`} className="text-gray-700 ml-2">Видалити</Link>
+                </>
+              ) : null}
             </div>
           </li>
         ))}

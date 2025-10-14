@@ -8,6 +8,8 @@ import Home from './pages/Home.jsx'
 import Post from './pages/Post.jsx'
 import Login from './pages/Login.jsx'
 import Register from './pages/Register.jsx'
+import AddPost from './pages/AddPost.jsx'
+import EditPost from './pages/EditPost.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 
 const router = createBrowserRouter([
@@ -19,6 +21,8 @@ const router = createBrowserRouter([
       { path: 'post/:id', element: <Post /> },
       { path: 'login', element: <Login /> },
       { path: 'register', element: <Register /> },
+      { path: 'add-post', element: <AddPost /> },
+      { path: 'post/:id/edit', element: <EditPost /> },
     ],
   },
 ])

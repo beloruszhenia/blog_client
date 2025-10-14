@@ -18,6 +18,11 @@ function App() {
           <nav className="flex items-center gap-2">
             {me && (
               <>
+                <button className="ios-btn-ghost" onClick={() => navigate('/add-post')}>Add Post</button>
+
+                {me.user.role === "admin" && (
+                  <span className="px-3 py-2 text-gray-700">Admin</span>
+                )}
                 <span className="px-3 py-2 text-gray-700">{me.user.fullName || me.user.username || me.user.email}</span>
                 {me.user.avatar && (
                   <img
