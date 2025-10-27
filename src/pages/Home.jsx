@@ -9,6 +9,7 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [posts, setPosts] = useState([])
+  const [deleting, setDeleting] = useState({})
   const page = Number(searchParams.get('page') || 1)
   const search = searchParams.get('search') || ''
   const sort = searchParams.get('sort') || '-createdAt'
@@ -36,6 +37,23 @@ export default function Home() {
     load()
     return () => { ignore = true }
   }, [page, search, sort])
+
+  async function handleDelete(postId, e) {
+    e.preventDefault()
+    e.stopPropagation()
+    
+    if (!confirm('Ви впевнені, що хочете видалити цей пост?')) return
+    
+    setDeleting((d) => ({ ...d, [postId]: true }))
+    try {
+      await api.delete(`/api/posts/${postId}`)
+      setPosts((prev) => prev.filter(p => p.id !== postId))
+    } catch (e) {
+      alert('Не вдалося видалити пост')
+    } finally {
+      setDeleting((d) => ({ ...d, [postId]: false }))
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -69,7 +87,13 @@ export default function Home() {
                 <>
                   <Link to={`/post/${p.id}/edit`} className="text-gray-700 ml-2">Редагувати</Link>                    
                   <span className="text-gray-400 ml-2">|</span>
-                  <Link to={`/post/${p.id}/delete`} className="text-gray-700 ml-2">Видалити</Link>
+                  <button 
+                    onClick={(e) => handleDelete(p.id, e)} 
+                    disabled={deleting[p.id]}
+                    className="text-red-600 ml-2 hover:underline disabled:opacity-50"
+                  >
+                    {deleting[p.id] ? 'Видалення...' : 'Видалити'}
+                  </button>
                 </>
               ) : null}
             </div>
