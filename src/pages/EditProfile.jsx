@@ -50,84 +50,66 @@ export default function EditProfile() {
 
   function setField(key, value) {
     setForm((f) => ({ ...f, [key]: value }))
-    
-    // Update preview when avatar URL changes
     if (key === 'avatar') {
-      setAvatarPreview(value)
+      setAvatarPreview(value.startsWith('/uploads/') 
+        ? `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${value}`
+        : value)
     }
+  }
+
+  function validateFile(file) {
+    if (!file.type.startsWith('image/')) {
+      toast.error('Будь ласка, виберіть файл зображення')
+      return false
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Файл занадто великий (максимум 5MB)')
+      return false
+    }
+    return true
+  }
+
+  function extractAvatarPath(result) {
+    return result?.data?.user?.avatar 
+      || result?.user?.avatar 
+      || result?.data?.avatar
+      || result?.avatar 
+      || result?.path 
+      || result?.url
   }
 
   async function handleAvatarUpload(e) {
     const file = e.target.files?.[0]    
-    if (!file) return
-
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
-      toast.error('Будь ласка, виберіть файл зображення')
-      return
-    }
-
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Файл занадто великий (максимум 5MB)')
-      return
-    }
+    if (!file || !validateFile(file)) return
 
     // Local preview
     const reader = new FileReader()
-    reader.onloadend = () => {
-      setAvatarPreview(reader.result)
-    }
+    reader.onloadend = () => setAvatarPreview(reader.result)
     reader.readAsDataURL(file)
     setAvatarFile(file)
 
     // Upload to server
     setUploadingAvatar(true)
     try {
-      // Try specific avatar endpoint first, if not exists - use profile update
-      let result
-      try {
-        result = await api.upload('/api/users/profile/avatar', file, 'avatar')
-      } catch (uploadError) {
-        // If specific endpoint doesn't exist, try updating profile with file
-        // Alternative: send file in FormData to PUT /api/users/profile
-        console.warn('Avatar endpoint not found, trying alternative method')
-        throw uploadError // Re-throw to show error
-      }
+      const result = await api.upload('/api/users/profile/avatar', file, 'avatar')
+      const avatarPath = extractAvatarPath(result)
       
-      // Per OpenAPI: { success, message, data: { user } }
-      // Avatar path is in result.data.user.avatar or result.user.avatar
-      const user = result?.data?.user || result?.user || result?.data || result
-      const avatarPath = user?.avatar || result?.avatar || result?.path || result?.url
-      
-      if (avatarPath && typeof avatarPath === 'string') {
-        setField('avatar', avatarPath)
-        // Update preview with server path
-        if (avatarPath.startsWith('/uploads/')) {
-          setAvatarPreview(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${avatarPath}`)
-        } else {
-          setAvatarPreview(avatarPath)
-        }
-        toast.success('Аватар завантажено!')
-      } else {
+      if (!avatarPath || typeof avatarPath !== 'string') {
         console.error('Invalid server response:', result)
-        throw new Error('Невалідна відповідь сервера. Очікується шлях до файлу.')
+        throw new Error('Невалідна відповідь сервера')
       }
+
+      setField('avatar', avatarPath)
+      toast.success('Аватар завантажено!')
     } catch (e) {
-      // Don't clear preview on error - user might want to retry
-      const errorMsg = e?.message || 'Не вдалося завантажити аватар'
-      
-      // Check if it's 404 (endpoint doesn't exist) vs 401 (auth error)
-      if (errorMsg.includes('404') || errorMsg.includes('Not found')) {
-        toast.error('Endpoint для завантаження аватара не знайдено. Можливо, використовуйте URL аватара.')
-      } else if (errorMsg.includes('401') || errorMsg.includes('Unauthorized')) {
-        toast.error('Помилка авторизації. Перевірте, чи ви увійшли в систему.')
-        // Don't automatically logout - let user retry or check token
+      const msg = e?.message || 'Не вдалося завантажити аватар'
+      if (msg.includes('404') || msg.includes('Not found')) {
+        toast.error('Endpoint не знайдено. Використовуйте URL аватара.')
+      } else if (msg.includes('401') || msg.includes('Unauthorized')) {
+        toast.error('Помилка авторизації')
       } else {
-        toast.error(errorMsg)
+        toast.error(msg)
       }
-      
-      // Keep preview so user can see what they selected
     } finally {
       setUploadingAvatar(false)
     }
