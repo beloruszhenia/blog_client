@@ -25,14 +25,21 @@ function App() {
                 {me.user.role === "admin" && (
                   <span className="px-3 py-2 text-gray-700">Admin</span>
                 )}
-                <span className="px-3 py-2 text-gray-700">{me.user.fullName || me.user.username || me.user.email}</span>
-                {me.user.avatar && (
-                  <img
-                    src={me.user.avatar}
-                    alt="Avatar"
-                    className="w-8 h-8 rounded-full object-cover border border-gray-300"
-                  />
-                )}
+                <button 
+                  onClick={() => navigate('/profile/edit')}
+                  className="flex items-center gap-2 px-2 py-1 hover:bg-gray-100 rounded-lg"
+                >
+                  {me.user.avatar && (
+                    <img
+                      src={me.user.avatar.startsWith('/uploads/')
+                        ? `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${me.user.avatar}`
+                        : me.user.avatar}
+                      alt="Avatar"
+                      className="w-8 h-8 rounded-full object-cover border border-gray-300"
+                    />
+                  )}
+                  <span className="px-3 py-2 text-gray-700">{me.user.fullName || me.user.username || me.user.email}</span>
+                </button>
                 <button onClick={onLogout} className="ios-btn-ghost">Logout</button>
               </>
             )}

@@ -62,11 +62,53 @@ async function request(path, { method = 'GET', body, params, authRequired } = {}
   return { data, status: res.status }
 }
 
+async function uploadFile(path, file, fieldName = 'file') {
+  const url = new URL(path.startsWith('http') ? path : API_BASE + path)
+  const formData = new FormData()
+  formData.append(fieldName, file)
+
+  const headers = {}
+  const token = getStoredToken()
+  if (token) headers['Authorization'] = `Bearer ${token}`
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers,
+    body: formData,
+  })
+
+  const contentType = res.headers.get('content-type') || ''
+  const raw = contentType.includes('application/json') ? await res.json().catch(() => ({})) : await res.text()
+  const data = (raw && typeof raw === 'object' && 'success' in raw && 'data' in raw)
+    ? raw.data
+    : raw
+
+  if (!res.ok) {
+    let message = 'Request error'
+    if (typeof raw === 'string') {
+      message = raw
+    } else if (raw && typeof raw === 'object') {
+      message = raw.message || message
+    }
+    
+    // Don't clear token on upload errors - might be endpoint not found (404) or file issue
+    // Only logout on 401 if it's a critical auth endpoint
+    if (res.status === 401 && path.includes('/profile')) {
+      // Profile endpoint 401 means token invalid, but don't clear automatically
+      // Let the component handle it
+    }
+    
+    throw new Error(message)
+  }
+  return { data, status: res.status }
+}
+
 export const api = {
   get: (path, opts) => request(path, { method: 'GET', ...(opts || {}) }).then(r => r.data),
   post: (path, body, opts) => request(path, { method: 'POST', body, ...(opts || {}) }).then(r => r.data),
   put: (path, body, opts) => request(path, { method: 'PUT', body, ...(opts || {}) }).then(r => r.data),
   delete: (path, opts) => request(path, { method: 'DELETE', ...(opts || {}) }).then(r => r.data),
+  upload: (path, file, fieldName) => uploadFile(path, file, fieldName).then(r => r.data),
 }
 
 
