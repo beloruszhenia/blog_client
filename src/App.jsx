@@ -1,5 +1,6 @@
 import { Outlet, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext.jsx'
+import { Toaster } from 'react-hot-toast'
 
 function App() {
   const navigate = useNavigate()
@@ -12,6 +13,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <Toaster position="top-right" />
       <header className="ios-nav">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link to="/" className="text-xl font-semibold">My Blog</Link>

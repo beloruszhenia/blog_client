@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../services/api.js'
 import { useAuth } from '../context/AuthContext.jsx'
+import toast from 'react-hot-toast'
 
 export default function Home() {
   const { user } = useAuth()
@@ -29,7 +30,10 @@ export default function Home() {
             : []
         if (!ignore) setPosts(list)
       } catch (e) {
-        if (!ignore) setError('Не вдалося завантажити пости')
+        if (!ignore) {
+          setError('Не вдалося завантажити пости')
+          toast.error('Не вдалося завантажити пости')
+        }
       } finally {
         if (!ignore) setIsLoading(false)
       }
@@ -48,8 +52,9 @@ export default function Home() {
     try {
       await api.delete(`/api/posts/${postId}`)
       setPosts((prev) => prev.filter(p => p.id !== postId))
+      toast.success('Пост видалено')
     } catch (e) {
-      alert('Не вдалося видалити пост')
+      toast.error('Не вдалося видалити пост')
     } finally {
       setDeleting((d) => ({ ...d, [postId]: false }))
     }

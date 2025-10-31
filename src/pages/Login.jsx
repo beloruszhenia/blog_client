@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { api } from '../services/api.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { GoogleLogin } from '@react-oauth/google'
+import toast from 'react-hot-toast'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -19,10 +20,14 @@ export default function Login() {
     try {
       const res = await api.post('/api/users/login', { email, password })
       const token = res.data?.token || res.token || res?.accessToken
-      if (token) await loginWithToken(token)
-      navigate('/')
+      if (token) {
+        await loginWithToken(token)
+        toast.success('Вхід успішний!')
+        navigate('/')
+      }
     } catch (e) {
       setError('Невірні дані для входу')
+      toast.error('Невірні дані для входу')
     } finally {
       setLoading(false)
     }
@@ -43,13 +48,16 @@ export default function Login() {
             try {
               const res = await api.post('/api/auth/google', { idToken: credential })
               const token = res?.token || res?.data?.token || res?.accessToken
-              if (token) await loginWithToken(token)
-              navigate('/')
+              if (token) {
+                await loginWithToken(token)
+                toast.success('Вхід через Google успішний!')
+                navigate('/')
+              }
             } catch (e) {
-              alert('Google вхід не вдався')
+              toast.error('Google вхід не вдався')
             }
           }}
-          onError={() => alert('Google вхід не вдався')}
+          onError={() => toast.error('Google вхід не вдався')}
         />
       </div>
       <p className="mt-3 text-sm">Немає акаунту? <Link to="/register" className="ios-link">Реєстрація</Link></p>

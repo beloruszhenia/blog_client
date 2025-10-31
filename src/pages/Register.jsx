@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { api } from '../services/api.js'
 import { useAuth } from '../context/AuthContext.jsx'
+import toast from 'react-hot-toast'
 
 export default function Register() {
   const navigate = useNavigate()
@@ -26,10 +27,14 @@ export default function Register() {
       await api.post('/api/users/register', form)
       const login = await api.post('/api/users/login', { email: form.email, password: form.password })
       const token = login.data?.token || login.token || login?.accessToken
-      if (token) await loginWithToken(token)
-      navigate('/')
+      if (token) {
+        await loginWithToken(token)
+        toast.success('Реєстрація успішна!')
+        navigate('/')
+      }
     } catch (e) {
       setError(e?.message || 'Помилка реєстрації')
+      toast.error(e?.message || 'Помилка реєстрації')
     } finally {
       setLoading(false)
     }

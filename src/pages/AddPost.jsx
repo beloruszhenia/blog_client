@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../services/api.js'
 import { useAuth } from '../context/AuthContext.jsx'
+import toast from 'react-hot-toast'
 
 export default function AddPost() {
   const navigate = useNavigate()
@@ -23,7 +24,7 @@ export default function AddPost() {
   async function onSubmit(e) {
     e.preventDefault()
     if (!user) {
-      alert('Потрібно увійти для створення поста')
+      toast.error('Потрібно увійти для створення поста')
       return
     }
     setLoading(true)
@@ -34,9 +35,11 @@ export default function AddPost() {
         ...form,
         tags
       })
+      toast.success('Пост успішно створено!')
       navigate('/')
     } catch (e) {
       setError(e?.message || 'Помилка створення поста')
+      toast.error(e?.message || 'Помилка створення поста')
     } finally {
       setLoading(false)
     }

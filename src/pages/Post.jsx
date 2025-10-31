@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, auth } from '../services/api.js'
+import toast from 'react-hot-toast'
 
 export default function Post() {
   const { id } = useParams()
@@ -22,8 +23,6 @@ export default function Post() {
         const c = await api.get(`/api/posts/${id}/comments`, { params: { limit: 50 } })
 
         if (!ignore) {
-          console.log("p ", p)
-          console.debug("c ", c)
           const normalizedPost = p?.post || p?.data?.post || p || null
           setPost(normalizedPost)
 
@@ -40,7 +39,10 @@ export default function Post() {
           }
         }
       } catch (e) {
-        if (!ignore) setError('Пост не знайдено')
+        if (!ignore) {
+          setError('Пост не знайдено')
+          toast.error('Пост не знайдено')
+        }
       } finally {
         if (!ignore) setLoading(false)
       }
@@ -59,15 +61,16 @@ export default function Post() {
       const c = await api.get(`/api/posts/${id}/comments`, { params: { limit: 50 } })
       const list = c?.items || c?.comments || []
       setComments(Array.isArray(list) ? list : [])
+      toast.success('Коментар додано')
     } catch (e) {
-      alert('Потрібна авторизація для коментування')
+      toast.error('Потрібна авторизація для коментування')
     }
   }
 
   async function toggleLike() {
     if (!post) return
     if (!auth.getToken()) {
-      alert('Потрібно увійти, щоб ставити лайки')
+      toast.error('Потрібно увійти, щоб ставити лайки')
       return
     }
     setLikeLoading(true)
@@ -97,7 +100,7 @@ export default function Post() {
         const nextCount = liked ? current + 1 : Math.max(0, current - 1)
         return { ...prev, likesCount: nextCount }
       })
-      alert(e?.message || 'Не вдалося оновити лайк')
+      toast.error(e?.message || 'Не вдалося оновити лайк')
     } finally {
       setLikeLoading(false)
     }

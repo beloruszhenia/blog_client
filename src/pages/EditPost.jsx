@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { api } from '../services/api.js'
 import { useAuth } from '../context/AuthContext.jsx'
+import toast from 'react-hot-toast'
 
 export default function EditPost() {
   const { id } = useParams()
@@ -48,7 +49,7 @@ export default function EditPost() {
   async function onSubmit(e) {
     e.preventDefault()
     if (!user) {
-      alert('Потрібно увійти для редагування поста')
+      toast.error('Потрібно увійти для редагування поста')
       return
     }
     setSaving(true)
@@ -59,9 +60,11 @@ export default function EditPost() {
         ...form,
         tags
       })
+      toast.success('Пост успішно оновлено!')
       navigate(`/post/${id}`)
     } catch (e) {
       setError(e?.message || 'Помилка оновлення поста')
+      toast.error(e?.message || 'Помилка оновлення поста')
     } finally {
       setSaving(false)
     }
